@@ -1,0 +1,239 @@
+==========================================================
+ AI 对该项目代码的全部操作总结
+==========================================================
+
+生成时间: 2026-04-26
+
+
+一、数据处理（data.py / main.py）
+--------------------------------------------------------
+
+1. 滑窗切分 → 按标点切句
+  之前：全文拼接 → 滑动窗口（stride=64）切分样本，句子被截断
+  之后：按 。！？ 拆成完整句子，再合并成 ≤max_len 的样本
+  改动文件：data.py → TextDataSet 重写, clean_to_sentences 新增
+  main.py → 接入新接口
+
+2. 单文件 90/10 切分 → 独立训练/测试文件
+  之前：CONFIG["data_path"] 读取一个文件，按段落顺序 90/10 切分
+  之后：CONFIG["train_data_path"] + CONFIG["test_data_path"] 读取两个独立文件
+  改动文件：config.py → 新增 train_data_path / test_data_path
+  main.py → 移除 data_path 和 90/10 逻辑
+
+3. 段落 shuffle 移除
+  之前：random.shuffle(train_paragraphs) 打乱所有段落
+  之后：不打乱段落，保持按小说分块的原始顺序，避免不同小说句子混入同一训练样本
+  改动文件：main.py → 移除 random.shuffle
+
+4. 文本数据移到 数据/ 文件夹
+  之前：所有 .txt 在项目根目录
+  之后：移到 数据/ 子目录
+  改动文件：config.py → 路径前缀改为 数据/
+  批量读取本地epub格式的文件.py → 输出路径改为 数据/
+
+5. 新增 SortedBatchSampler 分桶
+  期望：长度相近的样本分在同一 batch，减少填充浪费
+  改动文件：data.py → 新增 SortedBatchSampler 类
+  main.py → DataLoader 改用 batch_sampler
+
+
+二、模型架构（model.py）
+--------------------------------------------------------
+
+1. Pre-LN
+  之前：Post-LN（归一化在残差之后）
+  之后：Pre-LN（先归一化再进子层），训练更稳定
+  改动文件：model.py → TransformerDecoderLayer.forward
+
+2. 权重共享
+  新增：输出层 dense.weight = embedding.weight
+  改动文件：model.py → TransformerDecoderLM.__init__
+
+3. 初始化
+  新增：nn.init.normal_(self.embedding.weight, mean=0, std=0.02)
+  改动文件：model.py → TransformerDecoderLM.__init__
+
+4. Embed 缩放
+  新增：x = self.embedding(x) * math.sqrt(self.d_model)
+  改动文件：model.py → TransformerDecoderLM.forward
+
+5. pe_max_len 可配置
+  之前：写死 max_len=1000
+  之后：从 config 读取 pe_max_len
+  改动文件：model.py → TransformerDecoderLM.__init__ 增加参数
+  train.py → build_model 传入
+
+6. ReLU → GELU
+  之前：FFN 激活函数为 ReLU
+  之后：改为 GELU，梯度更平滑
+  改动文件：model.py → PositionwiseFeedForward 激活函数
+
+
+三、训练策略（train.py / main.py）
+--------------------------------------------------------
+
+1. 线性预热 → Noam 调度
+  之前：linear warmup → 恒定的 base_lr
+  之后：warmup + 1/sqrt(step) 衰减，峰值为 base_lr
+  改动文件：train.py → get_warmup_scheduler → get_noam_scheduler
+  main.py → 传入 scheduler
+
+2. 梯度裁剪可配置
+  之前：写死 max_norm=1
+  之后：从 config 读取 max_norm
+  改动文件：train.py → train_epoch 增加参数
+  config.py → 新增 max_norm
+
+3. 早停
+  新增：验证损失连续 3 轮未改善则提前终止
+  改动文件：main.py → 训练循环增加 patience 检查
+
+4. Label Smoothing
+  新增：CrossEntropyLoss 增加 label_smoothing=0.1
+  改动文件：config.py → 新增 label_smoothing
+  main.py → criterion 增加参数
+
+5. Top-1 / Top-5 准确率
+  新增：验证时统计下一个 token 预测的 Top-1 和 Top-5 准确率（屏蔽 pad 位）
+  改动文件：train.py → validate_epoch 返回 metrics 字典
+  main.py → 打印准确率
+
+6. 训练日志写入文件
+  新增：logs/train_log_{时间戳}.txt，记录完整配置、每轮指标、生成文本
+  改动文件：main.py → 新增日志文件写入逻辑
+
+
+四、生成优化（config.py / train.py）
+--------------------------------------------------------
+
+1. Repetition Penalty
+  新增：对已生成 token 的 logits 除以 penalty（默认 1.2），降低被重复采样的概率
+  改动文件：config.py → 新增 gen_repetition_penalty
+  train.py → generate_text 增加参数
+
+2. Top-p（Nucleus）采样
+  新增：只保留累积概率达到 top_p（默认 0.9）的核心候选 token，丢掉尾部噪声
+  改动文件：config.py → 新增 gen_top_p
+  train.py → generate_text 增加参数
+
+3. Distinct-n 指标
+  新增：生成文本附带 Distinct-1/2/3 多样性指标
+  改动文件：main.py → 新增 compute_gen_metrics 函数
+
+
+五、超参数变化（config.py）
+--------------------------------------------------------
+
+参数              原始值          最终值
+─────────────────  ────────────   ────────────
+num_layers         4               6
+dropout            0.3             0.2
+warmup_steps       3000            2000
+weight_decay       0.05            0.01
+epochs             40              60
+label_smoothing    (无)            0.1
+gen_temperature    0.5             0.8
+gen_repetition_penalty (无)         1.2
+gen_top_p          (无)            0.9
+max_vocab_size     5000            12000
+pe_max_len         (无)            1000
+max_norm           (无)            1.0
+embed_dim          256             512
+数据量             ~120万字         ~450万字
+训练数据文件       天龙八部.txt     数据/训练总集.txt
+测试数据文件       (无)            数据/侠客行_测试集.txt
+
+
+八、2026-04-27 生成长度修复
+--------------------------------------------------------
+
+问题：设置了 gen_min_len=500 但生成内容仍然很短，min_len 不生效。
+
+根本原因分析：
+  1. pe_max_len=1000 是位置编码硬上限，序列超过 1000 时模型无法继续生成
+  2. max_len=256 导致模型训练时从未见过长序列，超过 256 token 后生成质量急剧下降
+  3. 两个限制叠加，导致 gen_min_len=500 形同虚设
+
+修改内容：
+  config.py → pe_max_len: 1000 → 2048（位置编码支持更长序列）
+  config.py → max_len: 256 → 512（训练序列长度翻倍，需重新训练）
+
+注意事项：
+  - pe_max_len 改动对已有模型权重立即生效（位置编码非学习参数）
+  - max_len 改动需重新训练模型才能真正支持长文本生成
+  - 重训时 batch_size 可能需要适当降低（序列变长，显存占用增加）
+  - 重训后 gen_min_len=500 才能稳定生效
+
+超参数变化：
+  参数            原始值    新值      原因
+  ────────────   ──────   ──────   ──────────────────────────────
+  pe_max_len     1000     2048     支持更长序列的位置编码
+  max_len        256      512      训练时见过更长上下文，生成质量更好
+  batch_size     64       32       序列翻倍后显存占用翻倍，防止 OOM
+  warmup_steps   2000     4000     序列变长后每 epoch 步数增加，预热比例保持一致
+
+
+六、单文件版本（transformer_one_file.py）
+--------------------------------------------------------
+与上述所有改动同步，保持单文件可运行。
+
+
+九、2026-04-27 旧版训练数据存档
+--------------------------------------------------------
+
+将上一版本（v1）的训练图表和日志归档到独立文件夹，便于与新版本对比。
+
+存档路径：数据/v1_maxlen256_pe1000_ppl93/
+
+文件夹命名含义：
+  v1            — 第一个完整训练版本
+  maxlen256     — 训练序列长度 256
+  pe1000        — 位置编码上限 1000
+  ppl93         — 最佳验证集 PPL 93.30（Epoch 19）
+
+存档内容：
+  loss_curve.png          — 训练/验证损失曲线
+  attention.png           — 注意力热力图（汇总）
+  attention_layer0~5.png  — 各层注意力热力图
+  train_log_20260426_204058.txt — 完整训练日志（22轮，早停）
+
+v1 关键指标：
+  训练轮数: 22/60（早停）
+  最佳 Val Loss: 4.5358 | 最佳 PPL: 93.30（Epoch 19）
+  最终 Top-1: 32.5% | Top-5: 54.1%
+  词表大小: 4979 | 训练样本: 22245
+
+
+七、历史版本遗留
+--------------------------------------------------------
+transformer_v2.py — 旧版备份，未修改
+
+
+十、2026-04-28 预热步数调整 + Attention Dropout
+--------------------------------------------------------
+
+1. warmup_steps 回调：4000 → 2000
+   原因：4000 步预热占总训练步数比例偏高（估计 13-22%）。
+   当前 d_model=512 / max_len=512 / batch_size=32 配置下，2000 步约占总步数的 8-12%，
+   让 Noam 调度器更快到达峰值 lr，衰减阶段更充分。
+   如果预热结束后 loss 剧烈波动，可上调到 2500-3000。
+   改动文件：config.py → warmup_steps: 4000 → 2000
+
+2. Attention Dropout 新增
+   之前：softmax 得到 attention weights 后直接用于加权求和，无 dropout
+   之后：softmax 后对 attention weights 施加 dropout，与原始 Transformer 论文一致，
+   提升泛化能力，降低过拟合风险
+   改动文件：
+     model.py → MaskedScaledDotProductAttention: 新增 dropout 参数 + self.dropout 层，
+                forward 中 softmax 后 attn_weights = self.dropout(attn_weights)
+     model.py → MultiHeadAttention: 新增 dropout 参数，传递给底层 attention
+     model.py → TransformerDecoderLayer: MultiHeadAttention 调用处传入 dropout
+     transformer_v2.py → MultiHeadAttention: 同样新增 dropout 参数 + softmax 后 dropout
+     transformer_v2.py → TransformerBlock: MultiHeadAttention 调用处传入 dropout
+   dropout 值统一使用 config 中的 "dropout": 0.2，沿现有调用链自动传递，
+   无需修改 build_model / train.py 等上层代码。
+
+超参数变化：
+  参数            旧值    新值    原因
+  ────────────   ──────  ──────  ──────────────────────────────
+  warmup_steps   4000    2000    预热比例从 ~15% 降至 ~10%，Noam 峰值利用率更高

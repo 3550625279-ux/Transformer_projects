@@ -1,0 +1,86 @@
+============================================================
+训练时间: 2026-04-26 20:40:58
+============================================================
+
+[模型配置]
+  train_data_path: 数据/训练总集.txt
+  test_data_path: 数据/侠客行_测试集.txt
+  data_url: None
+  min_freq: 2
+  max_vocab_size: 12000
+  max_len: 256
+  embed_dim: 512
+  nhead: 8
+  num_layers: 6
+  dropout: 0.2
+  pe_max_len: 1000
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 2000
+  weight_decay: 0.01
+  epochs: 60
+  max_norm: 1.0
+  label_smoothing: 0.1
+  device: cuda
+  max_samples: None
+  gen_max_len: 50
+  gen_temperature: 0.8
+  gen_repetition_penalty: 1.2
+  gen_top_p: 0.9
+  heatmap_max_len: 30
+  model_save_path: model_state.pt
+
+[数据集]
+  训练样本: 22245 | 验证样本: 1570 | 词表大小: 4979
+  模型参数量: 21,457,267
+
+Epoch   1/60 | Train Loss: 6.8454 (PPL: 939.59) | Val Loss: 5.9799 (PPL: 395.41) | Top-1: 14.4% | Top-5: 29.3%
+Epoch   2/60 | Train Loss: 5.6054 (PPL: 271.90) | Val Loss: 5.4693 (PPL: 237.28) | Top-1: 18.7% | Top-5: 36.8%
+Epoch   3/60 | Train Loss: 5.1570 (PPL: 173.64) | Val Loss: 5.2231 (PPL: 185.51) | Top-1: 21.4% | Top-5: 41.0%
+Epoch   4/60 | Train Loss: 4.8790 (PPL: 131.50) | Val Loss: 5.0700 (PPL: 159.17) | Top-1: 23.6% | Top-5: 43.9%
+Epoch   5/60 | Train Loss: 4.7045 (PPL: 110.44) | Val Loss: 4.9691 (PPL: 143.90) | Top-1: 25.1% | Top-5: 45.8%
+  [Epoch 5 生成]
+   prompt: 次日清晨，二人来到山下，
+   生成  : 次日清晨，二人来到山下，便是一惊，自己用来不住的坐在河边。他临睡之时，心想：我当真想，也不知道了么？我想叫你是怎样的？若不是
+   Distinct-1: 0.77 | Distinct-2: 1.00 | Distinct-3: 1.00
+
+Epoch   6/60 | Train Loss: 4.5840 (PPL: 97.90) | Val Loss: 4.8793 (PPL: 131.54) | Top-1: 26.7% | Top-5: 47.5%
+Epoch   7/60 | Train Loss: 4.4700 (PPL: 87.35) | Val Loss: 4.8042 (PPL: 122.02) | Top-1: 28.0% | Top-5: 48.9%
+Epoch   8/60 | Train Loss: 4.3757 (PPL: 79.50) | Val Loss: 4.7154 (PPL: 111.65) | Top-1: 29.0% | Top-5: 50.3%
+Epoch   9/60 | Train Loss: 4.3046 (PPL: 74.04) | Val Loss: 4.6880 (PPL: 108.64) | Top-1: 29.4% | Top-5: 50.8%
+Epoch  10/60 | Train Loss: 4.2449 (PPL: 69.75) | Val Loss: 4.6545 (PPL: 105.06) | Top-1: 30.1% | Top-5: 51.6%
+  [Epoch 10 生成]
+   prompt: 次日清晨，二人来到山下，
+   生成  : 次日清晨，二人来到山下，一路上望，忽听得蹄声响，箫声未歇，已将数十人围住。一个女子连声呼叫：跳，快走！郭靖见黄蓉跃进水中，心
+   Distinct-1: 0.84 | Distinct-2: 1.00 | Distinct-3: 1.00
+
+Epoch  11/60 | Train Loss: 4.1973 (PPL: 66.51) | Val Loss: 4.6364 (PPL: 103.17) | Top-1: 30.2% | Top-5: 52.0%
+Epoch  12/60 | Train Loss: 4.1546 (PPL: 63.72) | Val Loss: 4.6084 (PPL: 100.32) | Top-1: 31.0% | Top-5: 52.5%
+Epoch  13/60 | Train Loss: 4.1167 (PPL: 61.36) | Val Loss: 4.5954 (PPL: 99.03) | Top-1: 31.3% | Top-5: 52.8%
+Epoch  14/60 | Train Loss: 4.0852 (PPL: 59.45) | Val Loss: 4.5793 (PPL: 97.44) | Top-1: 31.5% | Top-5: 53.1%
+Epoch  15/60 | Train Loss: 4.0554 (PPL: 57.71) | Val Loss: 4.5713 (PPL: 96.67) | Top-1: 31.7% | Top-5: 53.3%
+  [Epoch 15 生成]
+   prompt: 次日清晨，二人来到山下，
+   生成  : 次日清晨，二人来到山下，找寻石墓之后，见地下有块小石刻着的一个大孔，显然是存心溪水，心想：如此大雪不放，必是为了我们救得。寻
+   Distinct-1: 0.82 | Distinct-2: 1.00 | Distinct-3: 1.00
+
+Epoch  16/60 | Train Loss: 4.0299 (PPL: 56.25) | Val Loss: 4.5625 (PPL: 95.82) | Top-1: 32.0% | Top-5: 53.6%
+Epoch  17/60 | Train Loss: 4.0046 (PPL: 54.85) | Val Loss: 4.5606 (PPL: 95.64) | Top-1: 32.1% | Top-5: 53.7%
+Epoch  18/60 | Train Loss: 3.9817 (PPL: 53.61) | Val Loss: 4.5585 (PPL: 95.44) | Top-1: 32.2% | Top-5: 53.7%
+Epoch  19/60 | Train Loss: 3.9617 (PPL: 52.55) | Val Loss: 4.5358 (PPL: 93.30) | Top-1: 32.5% | Top-5: 54.1%
+Epoch  20/60 | Train Loss: 3.9424 (PPL: 51.54) | Val Loss: 4.5429 (PPL: 93.96) | Top-1: 32.5% | Top-5: 54.1%
+  [Epoch 20 生成]
+   prompt: 次日清晨，二人来到山下，
+   生成  : 次日清晨，二人来到山下，黄蓉在山腰潜行了数日，杨过已在树顶上见她抱着小龙女，自己却并未见到。这时才想起郭靖与小龙女武功不及杨
+   Distinct-1: 0.81 | Distinct-2: 0.97 | Distinct-3: 0.98
+
+Epoch  21/60 | Train Loss: 3.9252 (PPL: 50.66) | Val Loss: 4.5378 (PPL: 93.48) | Top-1: 32.6% | Top-5: 54.2%
+Epoch  22/60 | Train Loss: 3.9084 (PPL: 49.82) | Val Loss: 4.5382 (PPL: 93.52) | Top-1: 32.6% | Top-5: 54.3%
+验证损失连续 3 轮未改善，提前停止。
+
+[最终生成（热力图）]
+   prompt: 次日清晨，二人来到山下，
+   生成  : 次日清晨，二人来到山下，各住一间柳塔，将高峰埋葬于山上。郭靖与黄蓉送到树黢黢、武功高
+   Distinct-1: 0.86 | Distinct-2: 1.00 | Distinct-3: 1.00
+
+[训练结束] 最佳验证 PPL: 93.30

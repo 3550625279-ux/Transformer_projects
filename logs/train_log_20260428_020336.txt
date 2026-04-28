@@ -1,0 +1,41 @@
+============================================================
+训练时间: 2026-04-28 02:03:36
+============================================================
+
+[模型配置]
+  train_data_path: 数据/训练总集.txt
+  test_data_path: 数据/侠客行_测试集.txt
+  data_url: None
+  min_freq: 2
+  max_vocab_size: 12000
+  max_len: 512
+  embed_dim: 512
+  nhead: 8
+  num_layers: 6
+  dropout: 0.2
+  pe_max_len: 2048
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 2000
+  weight_decay: 0.01
+  epochs: 60
+  max_norm: 1.0
+  label_smoothing: 0.1
+  device: cuda
+  max_samples: None
+  gen_max_len: 5000
+  gen_min_len: 500
+  gen_temperature: 0.8
+  gen_repetition_penalty: 1.2
+  gen_top_p: 0.9
+  heatmap_max_len: 30
+  model_save_path: model_state.pt
+
+[数据集]
+  训练样本: 10582 | 验证样本: 748 | 词表大小: 4979
+  模型参数量: 21,457,267
+
+Epoch   1/60 | Train Loss: 7.3806 (PPL: 1604.58) | Val Loss: 6.6004 (PPL: 735.38) | Top-1: 8.6% | Top-5: 16.7%
+Epoch   2/60 | Train Loss: 6.3186 (PPL: 554.80) | Val Loss: 5.9733 (PPL: 392.80) | Top-1: 14.2% | Top-5: 29.5%
+Epoch   3/60 | Train Loss: 5.7456 (PPL: 312.82) | Val Loss: 5.6873 (PPL: 295.10) | Top-1: 15.9% | Top-5: 33.3%
+Epoch   4/60 | Train Loss: 5.4333 (PPL: 228.91) | Val Loss: 5.4928 (PPL: 242.94) | Top-1: 18.0% | Top-5: 36.4%
